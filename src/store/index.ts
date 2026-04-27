@@ -1,21 +1,21 @@
-import { configureStore, type Middleware } from '@reduxjs/toolkit'
+import { configureStore, isAction, type Middleware } from '@reduxjs/toolkit'
 import tasksReducer from './tasksSlice'
 
-const localStorageMiddleware: Middleware = store => next => action => {
-  const result = next(action)
-  if (typeof (action as { type?: string }).type === 'string' &&
-      (action as { type: string }).type.startsWith('tasks/')) {
-    try {
-      localStorage.setItem(
-        'taskflow_tasks',
-        JSON.stringify((store.getState() as RootState).tasks)
-      )
-    } catch {
-      // localStorage quota exceeded — silently skip
+type TasksState = ReturnType<typeof tasksReducer>
+type StoreState = { tasks: TasksState }
+
+const localStorageMiddleware: Middleware<Record<string, never>, StoreState> =
+  store => next => action => {
+    const result = next(action)
+    if (isAction(action) && action.type.startsWith('tasks/')) {
+      try {
+        localStorage.setItem('taskflow_tasks', JSON.stringify(store.getState().tasks))
+      } catch {
+        // localStorage quota exceeded — silently skip
+      }
     }
+    return result
   }
-  return result
-}
 
 export const store = configureStore({
   reducer: { tasks: tasksReducer },
